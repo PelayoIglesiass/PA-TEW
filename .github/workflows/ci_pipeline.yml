@@ -1,0 +1,45 @@
+name: Deno CI/CD Pipeline
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  build-and-test:
+    name: Build, Test & Analyze
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Instalar Deno
+        uses: denoland/setup-deno@v1
+        with:
+          deno-version: v2.x
+
+      # 1. ANÁLISIS ESTÁTICO
+      - name: Análisis estático (Lint)
+        run: deno lint
+
+      # Verificación de formato
+      - name: Verificar formato
+        run: deno fmt --check
+
+      # 2. PRUEBAS Y REPORTE
+      - name: Ejecutar Tests
+        run: deno test --allow-all --junit-path=test-report.xml
+
+      # 3. PUBLICAR REPORTE
+      - name: Publicar reporte de tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reporte-pruebas-junit
+          path: test-report.xml
+
+      # 4. CONTENERIZACIÓN (Docker Build)
+      - name: Construir imagen Docker
+        run: docker build -t mi-app-deno:latest .
